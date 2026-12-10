@@ -1,0 +1,25 @@
+﻿STAGE TOUR - REMAPEADOR
+=======================
+
+ABA "CONTROLE (CORES)" - para o modo "Controle: clássico"
+1. Abra StageTourRemap.exe e deixe aberto enquanto joga.
+2. Escolha o botão de cada cor, ou clique em "Padrão de fábrica (PS2)":
+   verde LT, vermelho LB, amarelo RB, azul RT, laranja A
+   (DualSense: L2, L1, R1, R2, X).
+3. Marque "Remap do controle ativado". As luzes acendem quando você toca cada cor.
+4. Com "só durante a música" marcado (padrão), a troca só vale enquanto a música toca.
+   Nos menus o controle fica com os botões originais (A confirma). O programa sabe disso
+   lendo o log do jogo (Player.log), sem mexer em nada do jogo.
+5. No jogo, deixe o esquema de controle em "Controle: clássico".
+
+Como funciona: o programa cria um controle virtual de Xbox (ViGEmBus) com os botões
+trocados e esconde o controle real do jogo (HidHide). Ao fechar o programa, o controle
+real volta ao normal.
+Se o controle "sumir" em algum jogo, abra este programa e desmarque o remap do controle.
+
+ABA "TECLADO"
+- "Adicionar remap": aperte a tecla que VOCE quer usar e depois a tecla ORIGINAL do jogo.
+- F12 liga/desliga o remap de teclado.
+
+Arquivos: controle.ini e remap.ini guardam suas escolhas. Nefarius.ViGEm.Client.dll
+precisa ficar na mesma pasta do .exe. Nenhum arquivo do jogo é alterado.
