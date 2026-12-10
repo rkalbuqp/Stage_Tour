@@ -1,5 +1,5 @@
 ﻿// Aba "Controle": troca os botoes das cores do modo "Controle: clássico".
-// Lê o controle real via XInput, cria um controle virtual de Xbox 360 (ViGEmBus)
+// Lê o controle real via XInput ou DualSense HID, cria um controle virtual de Xbox 360 (ViGEmBus)
 // com os botões trocados e esconde o controle real do jogo (HidHide).
 using System;
 using System.Collections.Generic;
@@ -33,16 +33,19 @@ namespace StageTourRemap
 
     class ControllerPanel : UserControl
     {
-        // As 5 cores e o botão que o jogo espera para cada uma no "Controle: clássico".
+        // Bindings de FiveLaneGamepad em Gamepad.Controller.Default (PC / Controle: clássico).
+        // O amarelo usa buttonWest (Lane3Alt) para permitir acordes com o direcional esquerdo.
+        // LT/LB/X/RB/RT pertencem ao esquema separado Gamepad.Controller.Shoulders.
         static readonly string[] ColorNames = { "Verde", "Vermelho", "Amarelo", "Azul", "Laranja" };
         static readonly Color[] ColorValues = { Color.FromArgb(40, 170, 60), Color.FromArgb(210, 40, 40), Color.FromArgb(225, 190, 0), Color.FromArgb(40, 110, 220), Color.FromArgb(240, 130, 20) };
-        static readonly PadBtn[] GameButtons = { PadBtn.LT, PadBtn.LB, PadBtn.X, PadBtn.RB, PadBtn.RT };
+        static readonly PadBtn[] GameButtons = { PadBtn.DLeft, PadBtn.DUp, PadBtn.X, PadBtn.Y, PadBtn.B };
 
-        static readonly PadBtn[] PresetGame = { PadBtn.LT, PadBtn.LB, PadBtn.X, PadBtn.RB, PadBtn.RT };
+        static readonly PadBtn[] PresetGame = (PadBtn[])GameButtons.Clone();
         static readonly PadBtn[] PresetFactory = { PadBtn.LT, PadBtn.LB, PadBtn.RB, PadBtn.RT, PadBtn.A };
 
         // Botões que já são cores no jogo: quando usados num remap, o original é desligado.
-        static readonly HashSet<PadBtn> FretOriginals = new HashSet<PadBtn> { PadBtn.LT, PadBtn.LB, PadBtn.RB, PadBtn.RT, PadBtn.X, PadBtn.DUp, PadBtn.DDown, PadBtn.DLeft, PadBtn.DRight };
+        // Gatilhos/ombros também acionam Power no esquema clássico: não repassar ao usá-los nas cores.
+        static readonly HashSet<PadBtn> FretOriginals = new HashSet<PadBtn> { PadBtn.LT, PadBtn.LB, PadBtn.RB, PadBtn.RT, PadBtn.X, PadBtn.Y, PadBtn.B, PadBtn.DUp, PadBtn.DDown, PadBtn.DLeft, PadBtn.DRight };
 
         const string HidHideCli = @"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
 
@@ -135,7 +138,7 @@ namespace StageTourRemap
             {
                 var p = colorPressed;
                 for (int i = 0; i < 5; i++) lights[i].BackColor = (running && p[i]) ? ColorValues[i] : Dim(ColorValues[i]);
-                lblStatus.Text = running ? loopStatus + "\n\n" + ArenaText() : "Remap do controle desligado. O controle funciona normalmente no jogo.";
+                lblStatus.Text = running ? loopStatus + "\n\n" + ArenaText() : (loopStatus.StartsWith("Erro") || loopStatus.StartsWith("ViGEmBus") ? loopStatus : "Remap do controle desligado. O controle funciona normalmente no jogo.");
             };
             uiTimer.Start();
         }
@@ -236,7 +239,6 @@ namespace StageTourRemap
             var map = colorMap;
             bool both = sendBoth;
             var output = input;
-            var pressed = new bool[5];
 
             // 1) desliga os botões físicos usados em remaps (quando necessário)
             for (int i = 0; i < 5; i++)
@@ -256,10 +258,17 @@ namespace StageTourRemap
             // 3) aperta o botão do jogo de cada cor
             for (int i = 0; i < 5; i++)
             {
-                if (IsDown(map[i], ref input)) { Press(GameButtons[i], ref output); pressed[i] = true; }
+                if (IsDown(map[i], ref input)) Press(GameButtons[i], ref output);
             }
-            colorPressed = pressed;
             return output;
+        }
+
+        void UpdateLights(XInput.State input)
+        {
+            var map = colorMap;
+            var pressed = new bool[5];
+            for (int i = 0; i < 5; i++) pressed[i] = IsDown(map[i], ref input);
+            colorPressed = pressed;
         }
 
         // ---------- HidHide ----------
@@ -276,7 +285,7 @@ namespace StageTourRemap
                 {
                     string o = p.StandardOutput.ReadToEnd();
                     p.WaitForExit(10000);
-                    return o;
+                    return p.ExitCode == 0 ? o : null;
                 }
             }
             catch { return null; }
@@ -337,12 +346,14 @@ namespace StageTourRemap
             ViGEmClient client = null;
             IXbox360Controller pad = null;
             bool cloaked = false;
+            DualSense dualSense = null;
+            string hideWarning = "";
             XInput.timeBeginPeriod(1);
             try
             {
                 if (!File.Exists(HidHideCli))
                 {
-                    loopStatus = "HidHide não está instalado: o jogo vai ver o controle real e o virtual ao mesmo tempo.";
+                    hideWarning = "HidHide ausente: o jogo pode receber comandos duplicados.";
                 }
                 else
                 {
@@ -350,8 +361,8 @@ namespace StageTourRemap
                     var sb = new StringBuilder("--app-reg \"" + Application.ExecutablePath + "\"");
                     foreach (var d in devs) sb.Append(" --dev-hide \"" + d + "\"");
                     sb.Append(" --cloak-on");
-                    RunHidHide(sb.ToString());
-                    cloaked = true;
+                    cloaked = RunHidHide(sb.ToString()) != null;
+                    if (!cloaked) hideWarning = "HidHide falhou: o jogo pode receber comandos duplicados. Verifique a instalação do driver.";
                 }
 
                 try { client = new ViGEmClient(); }
@@ -378,30 +389,52 @@ namespace StageTourRemap
                 int scan = 0;
                 while (running)
                 {
-                    // procura o controle físico (qualquer índice que não seja o virtual)
-                    if (physIndex == uint.MaxValue || (scan++ % 500) == 0)
+                    if (dualSense != null && !dualSense.IsConnected)
                     {
+                        dualSense.Dispose(); dualSense = null; first = true;
+                        colorPressed = new bool[5];
+                        pad.ResetReport(); pad.SubmitReport();
+                    }
+                    // procura o controle físico (qualquer índice que não seja o virtual)
+                    if (dualSense == null && (physIndex == uint.MaxValue || (scan++ % 500) == 0))
+                    {
+                        dualSense = DualSense.Open();
                         uint found = uint.MaxValue;
-                        for (uint i = 0; i < 4; i++)
+                        for (uint i = 0; dualSense == null && i < 4; i++)
                         {
                             if (i == virtualIndex) continue;
                             XInput.State t;
                             if (XInput.GetStateEx(i, out t) == 0) { found = i; break; }
                         }
                         if (found != physIndex) { physIndex = found; first = true; }
-                        if (physIndex == uint.MaxValue)
+                        if (physIndex == uint.MaxValue && dualSense == null)
                         {
-                            loopStatus = "Controle real não encontrado. Ligue o controle.";
+                            loopStatus = DualSense.LastError + "\nSe estiver oculto no HidHide, permita este executável.";
                             colorPressed = new bool[5];
                             Thread.Sleep(200);
                             continue;
                         }
-                        loopStatus = "Remap do controle LIGADO. Controle real #" + (physIndex + 1) + " → controle virtual #" + (virtualIndex + 1) +
-                            (cloaked ? ". Controle real escondido do jogo." : ".") + "\nAs luzes acima acendem quando você toca cada cor.";
+                        first = true;
+                        loopStatus = "Remap do controle LIGADO. " + (dualSense != null ? "DualSense (PS5) HID" : "Controle real #" + (physIndex + 1)) + " → controle virtual #" + (virtualIndex + 1) +
+                            (cloaked ? ". Ocultação do controle real ativada." : ".") + "\n" + hideWarning;
                     }
 
                     XInput.State s;
-                    if (XInput.GetStateEx(physIndex, out s) != 0) { physIndex = uint.MaxValue; continue; }
+                    if (dualSense != null)
+                    {
+                        if (!dualSense.TryGetState(out s))
+                        {
+                            loopStatus = "DualSense aberto, aguardando dados HID...\n" + hideWarning;
+                            Thread.Sleep(5); continue;
+                        }
+                        loopStatus = "DualSense (PS5): recebendo comandos HID → Xbox virtual.\n" + hideWarning;
+                    }
+                    else if (XInput.GetStateEx(physIndex, out s) != 0)
+                    {
+                        physIndex = uint.MaxValue; first = true;
+                        pad.ResetReport(); pad.SubmitReport();
+                        continue;
+                    }
                     bool remapNow = !onlyArena || watcher.InArena;
                     if (first || s.Packet != lastPacket || mapVersion != appliedVersion || remapNow != lastRemapNow)
                     {
@@ -409,7 +442,16 @@ namespace StageTourRemap
                         lastPacket = s.Packet;
                         lastRemapNow = remapNow;
                         XInput.State o;
-                        if (remapNow) o = Transform(s); else { o = s; colorPressed = new bool[5]; }
+                        if (remapNow)
+                        {
+                            UpdateLights(s);
+                            o = Transform(s);
+                        }
+                        else
+                        {
+                            colorPressed = new bool[5];
+                            o = s;
+                        }
                         if (first || o.Buttons != last.Buttons || o.LT != last.LT || o.RT != last.RT || o.LX != last.LX || o.LY != last.LY || o.RX != last.RX || o.RY != last.RY)
                         {
                             pad.SetButtonsFull((ushort)(o.Buttons & ~0x0400 | (s.Buttons & 0x0400)));
@@ -434,6 +476,7 @@ namespace StageTourRemap
             }
             finally
             {
+                if (dualSense != null) dualSense.Dispose();
                 try { if (pad != null) pad.Disconnect(); } catch { }
                 try { if (client != null) client.Dispose(); } catch { }
                 if (cloaked) RunHidHide("--cloak-off");
