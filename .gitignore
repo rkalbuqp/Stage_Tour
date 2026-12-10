@@ -1,0 +1,20 @@
+# ==============================================================
+# Stage Tour - repositorio do Remapeador
+#
+# So o Remapeador e a documentacao sao versionados.
+# Os arquivos do JOGO (conteudo de terceiros, ~14,8 GB) ficam FORA
+# do repositorio: StageTour.exe, GameAssembly.dll, UnityPlayer.dll,
+# D3D12/, StageTour_Data/, crashpad_handler.exe, baselib.dll, etc.
+# ==============================================================
+
+# Ignora tudo na raiz por padrao...
+/*
+# ...e libera somente o que faz parte do projeto.
+!/.gitignore
+!/README.md
+!/Remapeador/
+
+# Arquivos comuns do sistema (nao versionar)
+Thumbs.db
+desktop.ini
+.DS_Store
