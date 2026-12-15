@@ -21,7 +21,7 @@ O **Stage Tour Remapeador** (`StageTourRemap.exe`) tem duas abas:
 Como funciona (sem tocar no jogo):
 
 - **Teclado:** instala um *hook* de teclado de baixo nível do Windows e reenvia a tecla escolhida via `SendInput`, só enquanto o jogo está em foco.
-- **Controle:** lê o seu controle físico pelo XInput, cria um **controle virtual de Xbox 360** (ViGEmBus) com os botões trocados e esconde o controle real do jogo (HidHide).
+- **Controle:** lê controles Xbox pelo XInput e DualSense (PS5) diretamente por HID, via USB ou Bluetooth, cria um **controle virtual de Xbox 360** (ViGEmBus) com os botões trocados e esconde o controle real do jogo (HidHide).
 
 ### Requisitos
 
@@ -69,6 +69,9 @@ Stage_Tour/Remapeador/StageTourRemap.exe
    - No DualSense: `L2`, `L1`, `R1`, `R2`, `✕`
 4. Marque **"Remap do controle ativado"**. As luzes acendem quando você toca cada cor.
 5. Com **"Trocar os botões só durante a música"** marcado (padrão), a troca só vale enquanto a música toca — **nos menus** o controle fica com os botões originais (`A`/`✕` confirma). O programa sabe disso lendo o `Player.log` do jogo, sem mexer em nada dele.
+6. Ative o remapeador antes de abrir o jogo. Se o jogo já estava aberto, reinicie-o para reconhecer o controle virtual.
+
+No esquema **"Controle: clássico"** para PC, os destinos das cinco cores são direcional esquerdo, direcional para cima, `X`, `Y` e `B` no Xbox virtual. O preset **"Original do jogo"** usa esses mesmos botões como origem.
 
 > Se o controle "sumir" em algum jogo, abra este programa e **desmarque** o remap do controle.
 
@@ -86,6 +89,7 @@ O código-fonte está em [`Remapeador/src`](Remapeador/src) (C# / .NET Framework
 
 - `StageTourRemap.cs` — aba Teclado (hook + `SendInput`)
 - `Controle.cs` — aba Controle (XInput + ViGEmBus + HidHide)
+- `DualSense.cs` — leitura nativa HID do DualSense por USB ou Bluetooth
 - `compilar.bat` — script de build
 
 Para recompilar, dê **duplo clique em `Remapeador/src/compilar.bat`** (usa o `csc.exe` do .NET Framework). O `StageTourRemap.exe` é gerado na pasta `Remapeador`.
@@ -106,7 +110,7 @@ Para recompilar, dê **duplo clique em `Remapeador/src/compilar.bat`** (usa o `c
 How it works (without touching the game):
 
 - **Keyboard:** installs a low-level Windows keyboard *hook* and re-sends the chosen key via `SendInput`, only while the game is focused.
-- **Controller:** reads your physical controller through XInput, creates a **virtual Xbox 360 controller** (ViGEmBus) with the buttons swapped, and hides the real controller from the game (HidHide).
+- **Controller:** reads Xbox controllers through XInput and DualSense (PS5) controllers directly through HID over USB or Bluetooth, creates a **virtual Xbox 360 controller** (ViGEmBus) with the buttons swapped, and hides the real controller from the game (HidHide).
 
 ### Requirements
 
@@ -154,6 +158,9 @@ Stage_Tour/Remapeador/StageTourRemap.exe
    - On DualSense: `L2`, `L1`, `R1`, `R2`, `✕`
 4. Check **"Remap do controle ativado"** (Controller remap enabled). The lights turn on as you press each color.
 5. With **"Trocar os botões só durante a música"** (Swap buttons only during the song) checked (default), the swap only applies while a song is playing — **in the menus** the controller keeps its original buttons (`A`/`✕` confirms). The tool knows this by reading the game's `Player.log`, without modifying anything in the game.
+6. Enable the remapper before starting the game. If the game is already running, restart it so it recognizes the virtual controller.
+
+In the PC **"Controle: clássico"** scheme, the five colors map to D-pad left, D-pad up, `X`, `Y`, and `B` on the virtual Xbox controller. The **"Original do jogo"** preset uses these same buttons as inputs.
 
 > If your controller "disappears" in some other game, open this tool and **uncheck** the controller remap.
 
@@ -171,6 +178,7 @@ The source code is in [`Remapeador/src`](Remapeador/src) (C# / .NET Framework):
 
 - `StageTourRemap.cs` — Keyboard tab (hook + `SendInput`)
 - `Controle.cs` — Controller tab (XInput + ViGEmBus + HidHide)
+- `DualSense.cs` — Native DualSense HID input over USB or Bluetooth
 - `compilar.bat` — build script
 
 To rebuild, **double-click `Remapeador/src/compilar.bat`** (it uses the .NET Framework `csc.exe`). The `StageTourRemap.exe` is produced in the `Remapeador` folder.

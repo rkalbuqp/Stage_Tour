@@ -3,6 +3,7 @@
 
 ABA "CONTROLE (CORES)" - para o modo "Controle: clássico"
 1. Abra StageTourRemap.exe e deixe aberto enquanto joga.
+   DualSense (PS5) é lido diretamente por USB ou Bluetooth, sem precisar de DS4Windows.
 2. Escolha o botão de cada cor, ou clique em "Padrão de fábrica (PS2)":
    verde LT, vermelho LB, amarelo RB, azul RT, laranja A
    (DualSense: L2, L1, R1, R2, X).
@@ -11,6 +12,10 @@ ABA "CONTROLE (CORES)" - para o modo "Controle: clássico"
    Nos menus o controle fica com os botões originais (A confirma). O programa sabe disso
    lendo o log do jogo (Player.log), sem mexer em nada do jogo.
 5. No jogo, deixe o esquema de controle em "Controle: clássico".
+   Nesse esquema, o remapeador envia esquerda, cima, X, Y e B para as cinco cores
+   no controle virtual Xbox. "Original do jogo" usa esses botões como origem.
+   Após ativar o remapeador, entre no jogo usando o controle virtual. Se o jogo já
+   estava aberto antes da ativação, reinicie-o para reconhecer o controle correto.
 
 Como funciona: o programa cria um controle virtual de Xbox (ViGEmBus) com os botões
 trocados e esconde o controle real do jogo (HidHide). Ao fechar o programa, o controle
